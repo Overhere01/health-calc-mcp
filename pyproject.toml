@@ -1,0 +1,13 @@
+[project]
+name = "health-calc-mcp"
+version = "0.1.0"
+description = "Health calculators as MCP tools, with a benchmark of local models with and without them."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "mcp>=2.3.0",
+    "ollama>=0.6.5",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
