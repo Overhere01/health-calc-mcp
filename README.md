@@ -4,6 +4,17 @@ Four health calculators as MCP tools, and a benchmark that asks whether local AI
 
 > **Not medical advice.** These are population formulas for adults. They don't fit pregnancy, eating disorders or kidney disease, and one eGFR result is not a diagnosis.
 
+## In plain terms
+
+AI chatbots are good with words but can be unreliable at math. Ask one how many calories you need, and it may use the wrong formula or slip up in the arithmetic, yet still sound confident. It's like asking a well-read friend to do your taxes in their head: they know a lot, but you'd rather they used a calculator.
+
+This project has two parts:
+
+1. **The calculator.** A small add-on that an AI assistant can use during a conversation. The AI handles the conversation, and the calculator does the math: calories burned at rest, calories burned in a full day, how much protein, fat and carbs to eat, and how well the kidneys are filtering, from a blood test result. It turns down input that looks wrong, such as an impossible height.
+2. **The test.** AI models running on a laptop answered the same questions twice, once on their own and once with the calculator.
+
+The calculator helped every model, and a small AI with it beat a much larger one without it. It isn't a cure-all: the weakest model often didn't use it properly and gave a wrong number anyway. So the right tool can matter more than a bigger AI, but you still have to check that the AI uses it correctly.
+
 ## Results
 
 | Model | On its own | With the tools | Median time, own / tools |
