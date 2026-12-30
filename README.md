@@ -2,6 +2,8 @@
 
 Four health calculators as MCP tools, and a benchmark that asks whether local AI models get better answers by using them than by doing the math themselves. Everything runs on your own computer through [Ollama](https://ollama.com).
 
+**Explore the results in your browser:** https://overhere01.github.io/health-calc-mcp/
+
 > **Not medical advice.** These are population formulas for adults. They don't fit pregnancy, eating disorders or kidney disease, and one eGFR result is not a diagnosis.
 
 ## In plain terms
@@ -37,7 +39,7 @@ Run on a MacBook Pro (M5 Pro, 64 GB). The thinking row has only 8 questions, so 
 
 If an AI product needs exact numbers, give it a calculator, then check that it really uses it. This is a small test, so the pattern is clearer than the exact percentages.
 
-Scores by tool are in [results.md](results.md). To explore every answer, start a local server and open http://localhost:8000:
+Scores by tool are in [results.md](results.md). To open the dashboard on your own computer, start a local server and go to http://localhost:8000:
 
 ```bash
 python3 -m http.server
