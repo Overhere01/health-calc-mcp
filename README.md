@@ -17,18 +17,25 @@ The calculator helped every model, and a small AI with it beat a much larger one
 
 ## Results
 
+Think of a math exam taken twice: first with each AI working everything out on its own, then with a health calculator on the desk. The questions were the same both times.
+
 | Model | On its own | With the tools | Median time, own / tools |
 | --- | --- | --- | --- |
-| `llama3.1:8b` | 9 of 40 | 27 of 40 | 5.2 s / 1.6 s |
-| `qwen3:8b`, thinking off | 27 of 40 | **40 of 40** | 6.0 s / 1.9 s |
-| `qwen2.5:32b` | 14 of 20 | **20 of 20** | 34.0 s / 7.2 s |
-| `qwen3:8b`, thinking on | 5 of 8 | **8 of 8** | 134.9 s / 21.8 s |
+| `llama3.1:8b` (small, older) | 9 of 40 (23%) | 27 of 40 (68%) | 5.2 s / 1.6 s |
+| `qwen3:8b`, thinking off (small, newer) | 27 of 40 (68%) | **40 of 40** (100%) | 6.0 s / 1.9 s |
+| `qwen2.5:32b` (large) | 14 of 20 (70%) | **20 of 20** (100%) | 34.0 s / 7.2 s |
+| `qwen3:8b`, thinking on | 5 of 8 (63%) | **8 of 8** (100%) | 134.9 s / 21.8 s |
 
-Run on a MacBook Pro (M5 Pro, 64 GB). The thinking row has only 8 questions, so read it as a rough signal.
+Run on a MacBook Pro (M5 Pro, 64 GB). The thinking row has only 8 questions, so read it as a hint.
 
-- **Tools helped every model, and were faster.** An 8B model with the tools beat a 32B model without them.
-- **No model got a kidney question right on its own** (0 of 27). They were asked for the 2021 equation, but 20 replies used 141, the constant from the older 2009 version, and none used the 2021 constant, 142. With the tools, all 27 were right.
-- **A tool doesn't help if the model doesn't call it properly.** `llama3.1:8b` got 1 of 10 macro questions right with the tools: in the other 9 it never made the call and gave a made-up number. Twice it got the right daily calories from the tool, then multiplied by the activity factor again.
+### What it means
+
+1. **The right tool mattered more than size.** The small `qwen3:8b` with the calculator got everything right. The large model without it got 70% and took about 18 times as long per question.
+2. **The models gave wrong kidney answers without a warning sign.** On their own they got all 27 wrong. They were asked for the 2021 formula, but 20 replies used 141, a number from the 2009 version, and none used the 2021 number, 142. It's like a doctor working from an old textbook: the answer sounds professional, but it's out of date. With the tools, all 27 were right.
+3. **Having a tool isn't the same as using it well.** On 9 of 10 macro questions, `llama3.1:8b` never made the call and gave a made-up number. Twice it got the right daily calories from the tool, then multiplied by the activity factor again and made them wrong.
+4. **Thinking longer wasn't a fix.** Without the calculator, the thinking model took over 2 minutes on a typical question, and on 3 of 8 it ran out of room before answering.
+
+If an AI product needs exact numbers, give it a calculator, then check that it really uses it. This is a small test, so the pattern is clearer than the exact percentages.
 
 Scores by tool are in [results.md](results.md).
 
