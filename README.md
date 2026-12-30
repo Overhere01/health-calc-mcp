@@ -46,7 +46,7 @@ Scores by tool are in [results.md](results.md).
 | `bmr` | Calories burned at rest | Mifflin-St Jeor ([1990](https://pubmed.ncbi.nlm.nih.gov/2305711/)) |
 | `tdee` | Calories burned in a full day | BMR x activity factor (1.2, 1.375, 1.55, 1.725 or 1.9) |
 | `macros` | Grams of protein, fat and carbs | Protein per kg, fat as a share of calories, carbs from the rest |
-| `egfr` | Kidney filtration estimate | [CKD-EPI 2021](https://www.kidney.org/ckd-epi-creatinine-equation-2021), which does not use race |
+| `egfr` | Kidney filtration estimate | [CKD-EPI 2021](https://www.kidney.org/ckd-epi-creatinine-equation-2021) |
 
 Weight, height and creatinine each carry a unit (`kg`/`lb`, `cm`/`in`, `mg/dL`/`umol/L`), so the model doesn't have to convert pounds. Implausible values, ages under 18 and calorie targets under 1,200 are refused with a reason. The activity factors are common conventions, and other calculators use slightly different ones.
 

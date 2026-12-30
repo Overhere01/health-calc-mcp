@@ -84,7 +84,7 @@ def egfr(
     creatinine: Annotated[float, Field(gt=0, description="serum creatinine, in creatinine_unit")],
     creatinine_unit: Annotated[Literal["mg/dL", "umol/L"], Field(description="unit of creatinine")],
 ) -> dict[str, float]:
-    """Estimated kidney filtration rate in mL/min/1.73 m2 (CKD-EPI 2021, race-free)."""
+    """Estimated kidney filtration rate in mL/min/1.73 m2 (CKD-EPI 2021)."""
     mg_dl = creatinine / f.UMOL_L_PER_MG_DL if creatinine_unit == "umol/L" else creatinine
     if not 0.2 <= mg_dl <= 25:
         raise ToolError(f"That is {mg_dl:.2f} mg/dL, which is outside 0.2-25. Check the unit.")

@@ -33,7 +33,7 @@ def macros(calories: float, weight_kg: float, protein_g_per_kg: float, fat_perce
 
 
 def egfr(sex: str, age: float, creatinine_mg_dl: float) -> float:
-    """CKD-EPI 2021 (race-free), mL/min/1.73 m2."""
+    """CKD-EPI 2021, mL/min/1.73 m2."""
     kappa, alpha = (0.7, -0.241) if sex == "female" else (0.9, -0.302)
     ratio = creatinine_mg_dl / kappa
     value = 142 * min(ratio, 1) ** alpha * max(ratio, 1) ** -1.2 * 0.9938**age
