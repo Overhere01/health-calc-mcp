@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Do AI models need a calculator? Benchmark results</title>
+<meta name="description" content="How local AI models answered health math questions with and without a calculator.">
+<style>
+  :root {
+    color-scheme: light dark;
+    --page: #f7f6f3; --card: #ffffff; --ink: #191919; --soft: #595959; --line: #d9d7d1;
+    --own: #f47230; --tools: #257de0; --focus: #1757ac;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #121212; --card: #191919; --ink: #efefef; --soft: #b0b0b0; --line: #3a3a3a;
+      --own: #e76624; --tools: #338ced; --focus: #84b9f3;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.55 system-ui, sans-serif; }
+  main { max-width: 58rem; margin: 0 auto; padding: 3rem 1.25rem 4rem; }
+  h1, h2 { font-family: ui-serif, Georgia, serif; line-height: 1.2; text-wrap: balance; }
+  h1 { font-size: clamp(1.9rem, 6vw, 2.75rem); margin: 0 0 1rem; }
+  h2 { font-size: 1.4rem; margin: 0 0 .25rem; }
+  p { margin: 0 0 1rem; max-width: 42rem; }
+  a { color: inherit; text-underline-offset: 3px; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .note { color: var(--soft); font-size: .9rem; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1.25rem; margin-top: 1.25rem; }
+  .totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1rem; margin: 1.5rem 0 .5rem; }
+  .totals div { border-top: 2px solid var(--ink); padding-top: .5rem; }
+  .totals strong { display: block; font-size: 1.75rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .key::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: .4rem; background: var(--c); }
+  .key { display: inline-block; margin-right: 1rem; }
+
+  .move { display: grid; grid-template-columns: 11rem 1fr 7rem; gap: 1rem; align-items: center; padding: .5rem 0; }
+  .move small, .faint { color: var(--soft); font-size: .85rem; }
+  .move small { display: block; }
+  .move > :last-child { text-align: right; font-variant-numeric: tabular-nums; }
+  .line { position: relative; height: 18px; margin: 0 8px; border-bottom: 1px solid var(--line); }
+  .line b { position: absolute; top: 7px; height: 3px; background: var(--soft); }
+  .line i { position: absolute; top: 1px; width: 15px; height: 15px; margin-left: -7.5px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px var(--card); }
+
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: .95rem; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: .55rem .6rem; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  thead th { color: var(--soft); font-weight: 400; font-size: .9rem; }
+  tbody th { font-weight: 500; }
+  td.heat { background: color-mix(in srgb, var(--tools) calc(var(--share) * 45%), transparent); border: 2px solid var(--card); }
+
+  .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .75rem; margin: 1rem 0; }
+  .filters label { color: var(--soft); font-size: .9rem; }
+  select { display: block; width: 100%; height: 44px; font: inherit; color: var(--ink); }
+  details { border-top: 1px solid var(--line); }
+  summary { cursor: pointer; padding: .7rem 0; min-height: 44px; }
+  summary .mark { font-weight: 600; }
+  details dl { margin: 0 0 1rem; display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: .5rem 1rem; }
+  dt { color: var(--soft); }
+  dd { margin: 0; overflow-wrap: anywhere; }
+  pre { margin: 0; font: .85rem/1.5 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+  @media (max-width: 38rem) {
+    .move { grid-template-columns: 1fr auto; gap: .25rem 1rem; }
+    .move .line { grid-column: 1 / -1; grid-row: 2; }
+    details dl { grid-template-columns: 1fr; gap: .15rem; }
+    dd { margin-bottom: .6rem; }
+  }
+  @media (forced-colors: active) { .line b, .line i, .key::before { background: CanvasText; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Do AI models need a calculator?</h1>
+  <p>AI models running on a laptop answered the same health math questions twice: once on their own, and once with a calculator they could use. This page shows every result.</p>
+  <p class="note">A test of AI models, not medical advice. <a href="https://github.com/Overhere01/health-calc-mcp">How the test works, its limits and the code</a>.</p>
+  <div id="app"><p role="status">Loading the results…</p></div>
+</main>
+
+<script src="dashboard.js"></script>
+<script>
+  const { parse, summarize, isHidden } = Dashboard;
+  const TOPICS = { bmr: "Calories at rest", tdee: "Calories in a day", macros: "Macros", egfr: "Kidney score" };
+  const MODES = { alone: "On its own", tools: "With the calculator" };
+  const $ = (id) => document.getElementById(id);
+  const escape = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const sum = (xs) => xs.reduce((a, b) => a + b, 0);
+  const number = (v) => v === null ? "no answer" : v.toLocaleString("en-US", { maximumFractionDigits: 1 });
+  const percent = (g) => Math.round(g.correct / g.total * 100);
+
+  function render(rows) {
+    const groups = summarize(rows);
+    const models = [...new Set(groups.map((g) => g.model))];
+    const get = (model, mode) => groups.find((g) => g.model === model && g.mode === mode);
+    const total = (mode, pick) => {
+      const of = groups.filter((g) => g.mode === mode).map(pick);
+      return `${sum(of.map((x) => x.correct))} of ${sum(of.map((x) => x.total))}`;
+    };
+    const mistakes = groups.filter((g) => g.mode === "tools" && g.correct < g.total);
+    const hidden = rows.filter(isHidden).length;
+    const options = (entries) => `<option value="">All</option>` + entries.map(([v, t]) => `<option value="${escape(v)}">${escape(t)}</option>`).join("");
+
+    $("app").innerHTML = `
+      <div class="totals">
+        <div><strong>${total("alone", (g) => g)}</strong>correct on their own</div>
+        <div><strong>${total("tools", (g) => g)}</strong>correct with the calculator</div>
+        <div><strong>${total("alone", (g) => g.topics.egfr)}</strong>kidney questions correct on their own, and ${total("tools", (g) => g.topics.egfr)} with the calculator</div>
+      </div>
+      <p class="note">These totals add up all the models, and some models answered more questions than others.</p>
+
+      <section>
+        <h2>Accuracy</h2>
+        <p class="note"><span class="key" style="--c:var(--own)">On its own</span><span class="key" style="--c:var(--tools)">With the calculator</span>Scale: 0 to 100% correct</p>
+        ${models.map((m) => {
+          const a = get(m, "alone"), b = get(m, "tools"), pa = percent(a), pb = percent(b);
+          return `<div class="move"><div>${escape(m)}<small>${a.total} questions</small></div>
+            <div class="line" aria-hidden="true"><b style="left:${Math.min(pa, pb)}%;width:${Math.abs(pb - pa)}%"></b><i style="--c:var(--own);left:${pa}%"></i><i style="--c:var(--tools);left:${pb}%"></i></div>
+            <div>${pa}% to ${pb}%</div></div>`;
+        }).join("")}
+      </section>
+
+      <section>
+        <h2>Results by topic</h2>
+        <p class="note">Correct answers. A stronger blue means a higher share.</p>
+        <div class="scroll" tabindex="0" role="region" aria-label="Results by topic"><table>
+          <thead><tr><th scope="col">Model</th><th scope="col">Mode</th>${Object.values(TOPICS).map((t) => `<th scope="col">${t}</th>`).join("")}</tr></thead>
+          <tbody>${groups.map((g) => `<tr><th scope="row">${escape(g.model)}</th><td>${MODES[g.mode]}</td>${Object.keys(TOPICS).map((t) => {
+            const { correct, total } = g.topics[t];
+            return `<td class="heat" style="--share:${correct / total}">${correct} of ${total}</td>`;
+          }).join("")}</tr>`).join("")}</tbody>
+        </table></div>
+      </section>
+
+      <section>
+        <h2>Typical time per question</h2>
+        <p class="note">The median, in seconds.</p>
+        <div class="scroll" tabindex="0" role="region" aria-label="Typical time per question"><table>
+          <thead><tr><th scope="col">Model</th><th scope="col">${MODES.alone}</th><th scope="col">${MODES.tools}</th></tr></thead>
+          <tbody>${models.map((m) => `<tr><th scope="row">${escape(m)}</th><td>${get(m, "alone").seconds.toFixed(1)} s</td><td>${get(m, "tools").seconds.toFixed(1)} s</td></tr>`).join("")}</tbody>
+        </table></div>
+      </section>
+
+      <section>
+        <h2>What went wrong with the calculator</h2>
+        ${mistakes.length ? `<div class="scroll" tabindex="0" role="region" aria-label="What went wrong with the calculator"><table>
+          <thead><tr><th scope="col">Model</th><th scope="col">Never used it</th><th scope="col">Sent it wrong details</th><th scope="col">Changed its right answer</th></tr></thead>
+          <tbody>${mistakes.map((g) => `<tr><th scope="row">${escape(g.model)}</th><td>${g.mistakes.never}</td><td>${g.mistakes.details}</td><td>${g.mistakes.changed}</td></tr>`).join("")}</tbody>
+        </table></div><p class="note" style="margin:.75rem 0 0">Models not listed made no mistakes with the calculator.</p>` : "<p>No model made a mistake with the calculator.</p>"}
+      </section>
+
+      <section>
+        <h2>Every answer</h2>
+        <p class="note">Open one to see the question, what the calculator returned and the model's full reply.${hidden ? ` The text of ${hidden} replies is left out because they bring up race, which this test doesn't cover. Their scores still count.` : ""}</p>
+        <div class="filters">
+          <label>Model<select id="f-model">${options(models.map((m) => [m, m]))}</select></label>
+          <label>Mode<select id="f-mode">${options(Object.entries(MODES))}</select></label>
+          <label>Topic<select id="f-type">${options(Object.entries(TOPICS))}</select></label>
+          <label>Result<select id="f-correct">${options([["true", "Correct"], ["false", "Wrong"]])}</select></label>
+        </div>
+        <p class="note" id="count" aria-live="polite"></p>
+        <div id="answers"></div>
+      </section>`;
+
+    const FILTERS = ["model", "mode", "type", "correct"];
+    function list() {
+      const shown = rows.filter((r) => FILTERS.every((f) => !$(`f-${f}`).value || String(r[f]) === $(`f-${f}`).value));
+      $("count").textContent = `Showing ${shown.length} of ${rows.length} answers.`;
+      $("answers").replaceChildren(...shown.map((r) => {
+        const item = document.createElement("details");
+        item.innerHTML = `<summary><span class="mark">${r.correct ? "✓ Correct" : "✗ Wrong"}</span> · ${TOPICS[r.type]} · ${escape(r.model)}
+          <span class="faint">${MODES[r.mode].toLowerCase()}, answered ${number(r.answer)}, expected ${number(r.expected)}</span></summary>`;
+        // Filled in when opened, so the page doesn't build 216 long replies up front.
+        item.addEventListener("toggle", () => {
+          if (item.children.length > 1) return;
+          const calls = r.calls.map((c) => `${c.name}(${JSON.stringify(c.args)})\n→ ${c.error ? "refused" : JSON.stringify(c.result)}`).join("\n\n");
+          const reply = isHidden(r) ? "Left out. See the note above the filters."
+            : r.reply || (r.cut_off ? "Nothing. The model ran out of room before answering." : "Nothing.");
+          item.insertAdjacentHTML("beforeend", `<dl><dt>Question</dt><dd>${escape(r.question)}</dd>
+            ${r.mode === "tools" ? `<dt>Calculator</dt><dd><pre>${escape(calls || "Not used")}</pre></dd>` : ""}
+            <dt>Full reply</dt><dd><pre>${escape(reply)}</pre></dd><dt>Time</dt><dd>${r.seconds} s</dd></dl>`);
+        });
+        return item;
+      }));
+    }
+    for (const f of FILTERS) $(`f-${f}`).addEventListener("change", list);
+    list();
+  }
+
+  fetch("results.jsonl")
+    .then((r) => r.ok ? r.text() : Promise.reject(new Error(`HTTP ${r.status}`)))
+    .then((text) => render(parse(text)))
+    .catch((e) => {
+      console.error(e);
+      $("app").innerHTML = `<p role="alert">The results couldn't be loaded. If you opened this file from disk, start a local server first: <code>python3 -m http.server</code></p>`;
+    });
+</script>
+</body>
+</html>
